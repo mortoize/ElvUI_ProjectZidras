@@ -7,6 +7,7 @@
 
 <Script file="elements\math.lua" />
 <Script file="elements\group.lua" />
+<!-- Removed stale elements/unit.lua reference: file is absent in this WotLK bundle. -->
 <Script file="elements\spec.lua" />
 <Script file="elements\statusbar.lua" />
 
