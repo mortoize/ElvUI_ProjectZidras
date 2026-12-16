@@ -1,7 +1,6 @@
 local PZ, T, E, L, V, P, G = unpack(select(2, ...))
 local ZNP = PZ.NamePlates
 local NP = E.NamePlates
-local LAI = E.Libs.LAI
 
 local pairs = pairs
 local twipe = table.wipe
@@ -11,7 +10,6 @@ local UnitExists = UnitExists
 local UnitGUID = UnitGUID
 local UnitName = UnitName
 local C_NamePlate = C_NamePlate -- https://github.com/FrostAtom/awesome_wotlk
-local GetNamePlateForUnit = C_NamePlate and C_NamePlate.GetNamePlateForUnit
 
 local UnitIterator = T.UnitIterator
 
