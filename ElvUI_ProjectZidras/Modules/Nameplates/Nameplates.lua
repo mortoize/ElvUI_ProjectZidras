@@ -27,7 +27,7 @@ function NP:CacheArenaUnits()
 
 	for i = 1, 5 do
 		local unit = "arena"..i
-		if UnitExists(unit) then
+		if UnitExists(unit) and UnitName(unit) and UnitGUID(unit) then
 			local name = UnitName(unit)
 			local guid = UnitGUID(unit)
 			local unitType = NP:GetUnitTypeFromUnit(unit)
@@ -35,7 +35,7 @@ function NP:CacheArenaUnits()
 			self.ENEMY_PLAYER[name] = unit
 
 			if not self.GUIDList[guid] then
-				self.GUIDList[guid] = {name, unitType}
+				self.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(self.VisiblePlates) do
@@ -47,7 +47,7 @@ function NP:CacheArenaUnits()
 		end
 
 		unit = "arenapet"..i
-		if UnitExists(unit) then
+		if UnitExists(unit) and UnitName(unit) and UnitGUID(unit) then
 			local name = UnitName(unit)
 			local guid = UnitGUID(unit)
 			local unitType = NP:GetUnitTypeFromUnit(unit)
@@ -55,7 +55,7 @@ function NP:CacheArenaUnits()
 			self.ENEMY_NPC[name] = unit
 
 			if not self.GUIDList[guid] then
-				self.GUIDList[guid] = {name, unitType}
+				self.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(self.VisiblePlates) do
@@ -80,7 +80,7 @@ function NP:CacheGroupUnits()
 			self.FRIENDLY_PLAYER[name] = unit
 
 			if not self.GUIDList[guid] then
-				self.GUIDList[guid] = {name, unitType}
+				self.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(self.VisiblePlates) do
@@ -100,7 +100,7 @@ function NP:CacheGroupPetUnits()
 
 	for i = 1, 5 do
 		local unit = "arenapet"..i
-		if UnitExists(unit) then
+		if UnitExists(unit) and UnitName(unit) and UnitGUID(unit) then
 			local name = UnitName(unit)
 			local guid = UnitGUID(unit)
 			local unitType = NP:GetUnitTypeFromUnit(unit)
@@ -108,7 +108,7 @@ function NP:CacheGroupPetUnits()
 			self.ENEMY_NPC[name] = unit
 
 			if not self.GUIDList[guid] then
-				self.GUIDList[guid] = {name, unitType}
+				self.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(self.VisiblePlates) do
@@ -129,7 +129,7 @@ function NP:CacheGroupPetUnits()
 			self.FRIENDLY_NPC[name] = unit
 
 			if not self.GUIDList[guid] then
-				self.GUIDList[guid] = {name, unitType}
+				self.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(self.VisiblePlates) do
@@ -146,7 +146,7 @@ end
 function ZNP:CacheBossUnits()
 	for i = 1, 5 do
 		local unit = "boss"..i
-		if UnitExists(unit) then
+		if UnitExists(unit) and UnitName(unit) and UnitGUID(unit) then
 			local name = UnitName(unit)
 			local guid = UnitGUID(unit)
 			local unitType = NP:GetUnitTypeFromUnit(unit)
@@ -155,7 +155,7 @@ function ZNP:CacheBossUnits()
 			NP[unitType][name] = unit
 
 			if not NP.GUIDList[guid] then
-				NP.GUIDList[guid] = {name, unitType}
+				NP.GUIDList[guid] = {name=name,unitType=unitType}
 			end
 
 			for frame in pairs(NP.VisiblePlates) do
@@ -188,7 +188,9 @@ end
 local function OnCreatedHook(self, frame) -- this function requires a reload to properly replace the original function, since there are HookScripts in place that can't be unhooked (couldn't fully validate this)
 --	ZNP.hooks[NP].OnCreated(self, frame)
 
-	local CastBar = frame.UnitFrame.oldCastBar
+	local CastBar = frame and frame.UnitFrame and frame.UnitFrame.oldCastBar
+ if not CastBar or CastBar.mortoizeHDHooked then return end
+ CastBar.mortoizeHDHooked=true
 --	CastBar.Icon:SetParent(E.HiddenFrame) -- Hide the original castbar icon. Commented out and moved to OnValueChanged :Hide()
 
 	CastBar:HookScript("OnShow", ZNP.Update_CastBarOnShow)
@@ -225,13 +227,14 @@ local function UnregisterAllEventsHook(self, frame)
 	frame.isEventsRegistered = nil
 end
 
-local function UpdateCVarsHook(self)
-	SetCVar("ShowClassColorInNameplate", "1")
-	SetCVar("showVKeyCastbar", "1")
-	SetCVar("nameplateAllowOverlap", self.db.motionType == "STACKED" and "0" or "1")
+local function UpdateCVarsHook()
+ if E.db.pz.nameplates.hdClient.hdNameplates then SetCVar("showVKeyCastbar","1")end
 end
 
 function ZNP:CastBarHD()
+ if self.mortoizeHDInstalled then return end
+ self.mortoizeHDInstalled=true
+ hooksecurefunc(NP,"SetCVars",UpdateCVarsHook)
 	hooksecurefunc(NP, "Configure_CastBar", ZNP.Configure_CastBar) -- outside the HDClient check since this is meant to be applied in all situations - castbar spellName must never overlap the cast time, so assign proper setpoints
 	if E.db.pz.nameplates.hdClient.hdNameplates then
 --[[ initially designed with AceHook to prevent not having to reload, but it caused unstable behavior (possibly due to hookscripts not being able to be unhooked), so revert back to a reload based toggle and hooksecurefunc/replace.
@@ -256,7 +259,7 @@ function ZNP:CastBarHD()
 		NP.OnEvent = OnEventHook
 		NP.RegisterEvents = RegisterEventsHook
 		NP.UnregisterAllEvents = UnregisterAllEventsHook
-		NP.UpdateCVars = UpdateCVarsHook
+		-- Native SetCVars retains all other core CVars; posthook changes only HD castbars.
 
 		for frame in pairs(NP.CreatedPlates) do
 			frame:UnregisterEvent("UNIT_SPELLCAST_DELAYED")
@@ -457,39 +460,46 @@ function ZNP:NameplateTags()
 	end
 end
 
-function ZNP:NAME_PLATE_UNIT_ADDED(_, unit)
-	local plate = GetNamePlateForUnit(unit)
-	E:Delay(0.05, function()
-		local frame = plate.UnitFrame
-		if not frame then -- Compatibility with VirtualPlates
-            frame = plate:GetChildren().UnitFrame
-            plate = plate:GetChildren()
-        end
-		local _, unitType = NP:GetUnitInfo(frame)
-		frame.guid = UnitGUID(unit)
-		frame.unit = unit
-		frame.nameplateUnit = unit
 
-		frame.UnitClass = NP:UnitClass(frame, unitType) -- Update UnitClass for Update_HealthColor
-		NP:Update_HealthColor(frame) -- Update Health color to match Class color without having to mouseover (NP.OnShow clears guid, so do NOT use it under any circumstance! This API alone is enough for this purpose)
-		NP:Update_Name(frame) -- Update Name color to match Class color without having to mouseover
-
-		LAI.frame:UNIT_AURA(_, unit) -- force recheck nameplate auras with nameplate unitID to avoid having to mouseover. This also sets self.GUIDList[guid] from NP:UpdateElement_AurasByGUID (Auras.lua), so NP:UPDATE_MOUSEOVER_UNIT() won't fire NP.OnShow. As stated above, avoid NP.OnShow in order to preserve the tags.
-
-		OnShowHook(plate)
-
-		-- Style Filter Update
-		NP:StyleFilterUpdate(frame, "NAME_PLATE_UNIT_ADDED")
-		NP:ForEachVisiblePlate("ResetNameplateFrameLevel") --keep this after `StyleFilterUpdate`
-	end) -- Delay needed since ElvUI plate (plate.UnitFrame) is created a few frames after this event
+local epochs={}
+local function lookup(unit)
+ local api=_G.C_NamePlate
+ if type(unit)~='string'or not(api and type(api.GetNamePlateForUnit)=='function')then return end
+ local ok,plate=pcall(api.GetNamePlateForUnit,unit);if ok then return plate end
 end
-
-function ZNP:NAME_PLATE_UNIT_REMOVED(_, unit)
-	local plate = GetNamePlateForUnit(unit)
-	if not plate then return end -- prevent Lua error after Zoning Loading Screen if nameplate was visible prior to zoning
-
-	OnHideHook(plate)
+local function elvPlate(plate)
+ if not plate then return end
+ if plate.UnitFrame then return plate,plate.UnitFrame end
+ if plate.GetNumChildren and plate:GetNumChildren()<=1024 then
+  local ok,children=pcall(function()return {plate:GetChildren()}end)
+  if ok then for _,child in ipairs(children)do if child.UnitFrame then return child,child.UnitFrame end end end
+ end
 end
+function ZNP:NAME_PLATE_UNIT_ADDED(event,unit)
+ local plate,guid=lookup(unit),unit and UnitGUID(unit)
+ if not(plate and guid)then return end
+ local epoch=(epochs[unit]or 0)+1;epochs[unit]=epoch
+ E:Delay(.05,function()
+  if epochs[unit]~=epoch or UnitGUID(unit)~=guid or lookup(unit)~=plate then return end
+  local host,frame=elvPlate(plate);if not frame then return end
+  local _,unitType=NP:GetUnitInfo(frame);if not unitType then return end
+  frame.guid,frame.unit,frame.nameplateUnit=guid,unit,unit
+  frame.UnitClass=NP:UnitClass(frame,unitType)
+  NP:Update_HealthColor(frame);NP:Update_Name(frame)
+  local lai=E.Libs and E.Libs.LAI
+  if lai and lai.frame and type(lai.frame.UNIT_AURA)=='function'then pcall(lai.frame.UNIT_AURA,lai.frame,event,unit)end
+  OnShowHook(host)
+  NP:StyleFilterUpdate(frame,'NAME_PLATE_UNIT_ADDED');NP:ForEachVisiblePlate('ResetNameplateFrameLevel')
+ end)
+end
+function ZNP:NAME_PLATE_UNIT_REMOVED(_,unit)
+ if not unit then return end
+ epochs[unit]=(epochs[unit]or 0)+1
+ local plate=lookup(unit);local host=elvPlate(plate)
+ if host then OnHideHook(host)end
+end
+local epochFrame=CreateFrame('Frame');epochFrame:RegisterEvent('PLAYER_ENTERING_WORLD')
+epochFrame:SetScript('OnEvent',function()for unit,value in pairs(epochs)do epochs[unit]=value+1 end end)
 
 function ZNP:UpdateAllSettings()
 	self:CastBarHD()
@@ -513,7 +523,7 @@ function ZNP:Initialize()
 	self:RegisterEvent("CURSOR_UPDATE")
 	self:RegisterEvent("UNIT_TARGET")
 
-	if C_NamePlate then
+	if C_NamePlate and type(C_NamePlate.GetNamePlateForUnit)=="function" then
 		self:RegisterEvent("NAME_PLATE_UNIT_ADDED")
 		self:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
 	end
