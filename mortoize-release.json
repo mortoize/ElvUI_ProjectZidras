@@ -2,8 +2,8 @@
   "schema": 1,
   "addon": "ElvUI_ProjectZidras",
   "repository": "mortoize/ElvUI_ProjectZidras",
-  "version": "2026.12.16-Mortoize-RC1",
-  "asset": "ElvUI_ProjectZidras-2026.12.16-Mortoize-RC1.zip",
+  "version": "2026.12.17-Mortoize-RC1",
+  "asset": "ElvUI_ProjectZidras-2026.12.17-Mortoize-RC1.zip",
   "roots": [
     "ElvUI_ProjectZidras"
   ],
